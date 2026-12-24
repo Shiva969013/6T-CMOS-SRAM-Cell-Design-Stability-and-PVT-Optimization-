@@ -1,0 +1,26 @@
+* 6T SRAM READ operation: precharge bitlines, assert WL, observe small BL discharge.
+.include models/generic_models.sp
+.param VDDVAL=1.8 WPU=1u WPD=2u WAX=1u LCH=0.18u
+VDD vdd 0 {VDDVAL}
+VBL bl 0 {VDDVAL}
+VBLB blb 0 {VDDVAL}
+VWL wl 0 PULSE(0 {VDDVAL} 2n 50p 50p 5n 10n)
+XBIT bl blb wl q qb vdd 0 SRAM6T WPU={WPU} WPD={WPD} WAX={WAX} LCH={LCH}
+.ic V(q)=0 V(qb)={VDDVAL}
+.tran 10p 15n uic
+.control
+set wr_singlescale
+set wr_vecnames
+run
+wrdata results/read.csv v(q) v(qb) v(wl) v(bl) v(blb)
+quit
+.endc
+.subckt SRAM6T BL BLB WL Q QB VDD VSS params: WPU=1u WPD=2u WAX=1u LCH=0.18u
+MP1 Q QB VDD VDD PMOS W={WPU} L={LCH}
+MN1 Q QB VSS VSS NMOS W={WPD} L={LCH}
+MP2 QB Q VDD VDD PMOS W={WPU} L={LCH}
+MN2 QB Q VSS VSS NMOS W={WPD} L={LCH}
+MAX1 BL WL Q 0 NMOS W={WAX} L={LCH}
+MAX2 BLB WL QB 0 NMOS W={WAX} L={LCH}
+.ends SRAM6T
+.end

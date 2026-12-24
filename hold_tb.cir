@@ -1,0 +1,31 @@
+* 6T SRAM HOLD operation
+.include models/generic_models.sp
+.param VDDVAL=1.8 WPU=1u WPD=2u WAX=1u LCH=0.18u
+VDD vdd 0 {VDDVAL}
+* Bitlines held high; wordline low isolates the cell.
+VBL bl 0 {VDDVAL}
+VBLB blb 0 {VDDVAL}
+VWL wl 0 0
+* Initialize Q=1, QB=0 using initial conditions.
+XBIT bl blb wl q qb vdd 0 SRAM6T WPU={WPU} WPD={WPD} WAX={WAX} LCH={LCH}
+.ic V(q)={VDDVAL} V(qb)=0
+.tran 1p 20n uic
+.control
+set wr_singlescale
+set wr_vecnames
+run
+wrdata results/hold.csv v(q) v(qb) v(wl) v(bl) v(blb)
+quit
+.endc
+.subckt SRAM6T BL BLB WL Q QB VDD VSS params: WPU=1u WPD=2u WAX=1u LCH=0.18u
+* Left inverter: QB drives Q
+MP1 Q QB VDD VDD PMOS W={WPU} L={LCH}
+MN1 Q QB VSS VSS NMOS W={WPD} L={LCH}
+* Right inverter: Q drives QB
+MP2 QB Q VDD VDD PMOS W={WPU} L={LCH}
+MN2 QB Q VSS VSS NMOS W={WPD} L={LCH}
+* Access transistors
+MAX1 BL WL Q 0 NMOS W={WAX} L={LCH}
+MAX2 BLB WL QB 0 NMOS W={WAX} L={LCH}
+.ends SRAM6T
+.end
